@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cardápio - Pastelaria 2 Irmãos</title>
+  <style>
+    :root{--accent:#E53935;--muted:#666;--accent-2:#FF9800}
+    *{box-sizing:border-box;font-family:Inter,system-ui,Arial,Helvetica,sans-serif}
+    body{margin:0;background:#fafafa;color:#111}
+    .container{max-width:1000px;margin:28px auto;padding:16px}
+    header{display:flex;align-items:center;gap:12px}
+    header img{width:64px;height:64px;border-radius:8px;object-fit:cover}
+    h1{margin:0;font-size:1.4rem}
+    p.lead{margin:4px 0 14px;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    .card{background:white;border-radius:10px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.06);display:flex;flex-direction:column;transition:transform .18s ease}
+    .card:active{transform:scale(.995)}
+    .card img{width:100%;height:150px;object-fit:cover;border-radius:8px}
+    .prod-title{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .prod-title h3{margin:0;font-size:1rem}
+    .price{font-weight:700;color:var(--accent)}
+    button.small{background:#f2f2f2;border:0;padding:8px 10px;border-radius:6px;cursor:pointer;transition:transform .15s}
+    button.small:active{transform:scale(.98)}
+    .cart{position:sticky;top:20px;background:#fff;border-radius:10px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+    .layout{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:18px}
+    label{display:block;font-size:.9rem;margin-top:8px}
+    input[type=text], input[type=tel], textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #ddd;margin-top:6px}
+    textarea{min-height:80px}
+    .cart-items{max-height:260px;overflow:auto;margin-top:8px}
+    .cart-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #eee}
+    .cart-info{flex:1}
+    .total{display:flex;justify-content:space-between;font-size:1.05rem;margin-top:6px}
+    .btn-primary{background:var(--accent);color:white;padding:10px;border-radius:8px;border:0;width:100%;cursor:pointer;margin-top:10px;position:relative;overflow:hidden}
+    .small-muted{font-size:.85rem;color:var(--muted)}
+    .qty-controls{display:flex;align-items:center;gap:6px}
+    .qty-controls button{background:#f2f2f2;border:0;padding:6px 10px;border-radius:6px;cursor:pointer}
+    .remove-btn{background:none;border:0;color:var(--accent);cursor:pointer;font-size:.9rem}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+    /* Modal sabores */
+    .modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50}
+    .modal-content{background:#fff;padding:18px;border-radius:12px;max-width:520px;width:95%;max-height:86vh;overflow:auto}
+    .modal h3{margin-top:0}
+    .sabor-item{margin:6px 0}
+
+    /* Animations: bounce + pulse color */
+    @keyframes bounce { 0%{transform:translateY(0)}25%{transform:translateY(-8px)}50%{transform:translateY(0)}75%{transform:translateY(-4px)}100%{transform:translateY(0)} }
+    @keyframes pulseColor { 0%{box-shadow:0 0 0 0 rgba(255,152,0,0.0)}50%{box-shadow:0 0 18px 6px rgba(255,152,0,0.22)}100%{box-shadow:0 0 0 0 rgba(255,152,0,0)} }
+    .btn-animate.bounce { animation: bounce .6s cubic-bezier(.34,1.56,.64,1) }
+    .btn-animate.pulse { animation: pulseColor .9s ease-out }
+
+    /* small visual helpers */
+    .muted-note{font-size:.85rem;color:#666;margin-top:6px;text-align:center}
+    .group-title{font-weight:700;margin-top:10px;margin-bottom:6px}
+    .combo-badge{background:var(--accent-2);color:white;padding:4px 8px;border-radius:8px;font-weight:700;display:inline-block;margin-left:8px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+     <img src="https://i.postimg.cc/k48TTYVr/logo.png" alt="logo">
+      <div>
+        <h1>🍔 Pastelaria 2 Irmãos - Pedido Online <span class="combo-badge">Ofertas</span></h1>
+        <p class="lead">Escolha seus lanches, monte sabores e finalize pelo WhatsApp.</p>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main>
+        <section>
+          <h2>Cardápio</h2>
+          <div class="grid" id="productGrid"></div>
+        </section>
+
+        <section style="margin-top:18px">
+          <h2>Informações do pedido</h2>
+          <label>Nome</label>
+          <input type="text" id="customerName" placeholder="Seu nome (obrigatório)">
+          <label>Número do WhatsApp</label>
+          <input type="tel" id="customerWhats" placeholder="55119XXXXXXXX">
+          <label>Endereço de entrega</label>
+          <textarea id="customerAddress"></textarea>
+          <label>Observações</label>
+          <textarea id="customerNote"></textarea>
+        </section>
+      </main>
+
+      <aside>
+        <div class="cart" id="cartBox">
+          <h3>Seu carrinho</h3>
+          <div class="cart-items" id="cartItems"></div>
+          <div class="total"><div>Subtotal</div><div id="cartSubtotal">R$0,00</div></div>
+          <div class="total"><div>Entrega</div><div id="cartDelivery">R$0,00</div></div>
+          <div class="total"><div><b>Total</b></div><div id="cartTotal">R$0,00</div></div>
+          <button class="btn-primary" id="checkoutBtn">Enviar pedido pelo WhatsApp</button>
+          <div class="muted-note">Entrega grátis acima de R$30,00</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Modal de Sabores -->
+  <div class="modal" id="modalSabores">
+    <div class="modal-content">
+      <h3 id="modalTitle">Monte seu Item</h3>
+      <div id="modalBody"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+        <button class="small" id="cancelSaboresBtn">Cancelar</button>
+        <button class="btn-primary" id="confirmSaboresBtn">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SHOP_WHATSAPP = '5585989686223';
+    const SHOP_NAME = 'Pastelaria 2 Irmãos';
+
+    const DELIVERY_FEE = 3.00;
+    const DELIVERY_LIMIT = 30.00;
+
+    const PRODUCTS = [
+      {id:1, name:'Batata Frita Grande', price:10.00, img:'https://i.postimg.cc/MKTwvc54/Batatinha-grande.png'},
+      {id:2, name:'Pastel Grande', price:13.00, img:'https://i.postimg.cc/gJsJbCc3/Pastel-Grande.jpg'},
+      {id:3, name:'Pastel Pequeno', price:6.00, img:'https://i.postimg.cc/VLdn8yvq/Pastel-Pequeno.jpg'},
+      {id:4, name:'Refrigerante', price:5.00, img:'https://i.postimg.cc/9Qv5zJNM/Refrigerante.png'},
+      {id:5, name:'Vitamina', price:6.00, img:'https://i.postimg.cc/jjBWhCth/Vitaminas.jpg'},
+      {id:6, name:'Batata Pequena', price:5.00, img:'https://i.postimg.cc/FzzZ9Bz7/Batatinha-pequena.jpg'},
+      {id:7, name:'Combo Econômico (Pastel P + Vitamina + Batata P)', price:15.00, img:'https://i.postimg.cc/6QXWZsdn/COMBO.png'}
+    ];
+
+    const SABORES_PASTEL = [
+      {name:'Carne'},
+      {name:'Queijo'},
+      {name:'Frango'},
+      {name:'Calabresa'},
+      {name:'Misto'},
+    ];
+
+    const SABORES_VITAMINA = [
+      {name:'Goiaba'},
+      {name:'Acerola'},
+      {name:'Manga'},
+      {name:'Maracujá'},
+      {name:'Abacaxi'},
+    ];
+
+    const cart = {};
+    let tempProduct = null;
+    let tempMode = null; // 'single' or 'combo'
+
+    function formatMoney(n){ return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+
+    function renderProducts(){
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML='';
+      PRODUCTS.forEach(p=>{
+        const el=document.createElement('div'); el.className='card';
+        el.innerHTML=`
+          <img src="${p.img}">
+          <div class="prod-title"><h3>${p.name}</h3><div class="price">${formatMoney(p.price)}</div></div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="small btn-action" data-add="${p.id}">Adicionar</button>
+            ${p.id===7?'<button class="small btn-action" data-info="combo">Ver combo</button>':''}
+          </div>
+        `;
+        grid.appendChild(el);
+      });
+      attachButtonEffects();
+    }
+
+    function renderCart(){
+      const items=document.getElementById('cartItems'); items.innerHTML='';
+      let subtotal=0;
+      Object.values(cart).forEach(item=>{
+        const row=document.createElement('div'); row.className='cart-row';
+        row.innerHTML=`
+          <div class="cart-info">
+            <b>${item.name}</b>
+            <div class="small-muted">${item.desc}</div>
+            <div class="qty-controls">
+              <button data-dec="${item.key}">-</button>
+              <span>${item.qty}</span>
+              <button data-inc="${item.key}">+</button>
+            </div>
+          </div>
+          <div>
+            <b>${formatMoney(item.total)}</b><br>
+            <button class="remove-btn" data-remove="${item.key}">Excluir</button>
+          </div>
+        `;
+        items.appendChild(row);
+        subtotal+=item.total;
+      });
+
+      let delivery = subtotal > DELIVERY_LIMIT ? 0 : (subtotal > 0 ? DELIVERY_FEE : 0);
+      let total = subtotal + delivery;
+
+      document.getElementById('cartSubtotal').innerText=formatMoney(subtotal);
+      document.getElementById('cartDelivery').innerText=delivery>0?formatMoney(delivery):"Grátis";
+      document.getElementById('cartTotal').innerText=formatMoney(total);
+    }
+
+    document.addEventListener('click', e=>{
+      // add product
+      if(e.target.dataset.add){
+        const id=parseInt(e.target.dataset.add);
+        const product=PRODUCTS.find(p=>p.id===id);
+        if(product.id===2 || product.id===3 || product.id===5){ // Pastel Grande, Pastel Pequeno, Vitamina -> flavors
+          tempProduct=product;
+          tempMode='single';
+          openSaboresModalForProduct(product);
+        } else if(product.id===7){ // combo
+          tempProduct=product;
+          tempMode='combo';
+          openSaboresModalForCombo();
+        } else {
+          addToCart(product);
+        }
+      }
+
+      // show combo info button
+      if(e.target.dataset.info && e.target.dataset.info==='combo'){
+        alert('Combo Econômico: 1 Pastel Pequeno (sua escolha) + 1 Vitamina (sua escolha) + 1 Batata Pequena — R$15,00');
+      }
+
+      if(e.target.dataset.remove){
+        delete cart[e.target.dataset.remove];
+        renderCart();
+      }
+      if(e.target.dataset.inc){
+        const key=e.target.dataset.inc;
+        cart[key].qty++;
+        cart[key].total=cart[key].qty*cart[key].price;
+        renderCart();
+      }
+      if(e.target.dataset.dec){
+        const key=e.target.dataset.dec;
+        if(cart[key].qty>1){
+          cart[key].qty--;
+          cart[key].total=cart[key].qty*cart[key].price;
+        } else {
+          delete cart[key];
+        }
+        renderCart();
+      }
+    });
+
+    function addToCart(product, sabores=[]){
+      const key=Date.now().toString()+Math.random().toString(36).slice(2,6);
+      cart[key]={
+        key,
+        name:product.name,
+        desc: sabores.length? 'Sabores: '+sabores.map(s=>s.name).join(', '):'',
+        price:product.price,
+        qty:1,
+        total:product.price
+      };
+      triggerAddAnimation();
+      renderCart();
+    }
+
+    function openSaboresModalForProduct(product){
+      document.getElementById('modalTitle').innerText = `Monte seu ${product.name}`;
+      const body = document.getElementById('modalBody');
+      body.innerHTML='';
+      // choose which list
+      const lista = product.name.toLowerCase().includes('vitamina') ? SABORES_VITAMINA : SABORES_PASTEL;
+      body.appendChild(renderSaborGroup(lista, 'group'));
+      showModal();
+    }
+
+    function openSaboresModalForCombo(){
+      document.getElementById('modalTitle').innerText = `Monte seu Combo Econômico (R$15)`;
+      const body = document.getElementById('modalBody');
+      body.innerHTML='';
+      // Pastel options
+      const pastelGroup = renderSaborGroup(SABORES_PASTEL, 'pastelGroup', 'Pastel Pequeno (Escolha até 2 sabores)');
+      const vitaminaGroup = renderSaborGroup(SABORES_VITAMINA, 'vitaminaGroup', 'Vitamina (Escolha 1 sabor)');
+      body.appendChild(pastelGroup);
+      body.appendChild(vitaminaGroup);
+      showModal();
+      // set confirm handler for combo
+      document.getElementById('confirmSaboresBtn').onclick = ()=>{
+        // pastel choices
+        const pastelChecks = pastelGroup.querySelectorAll('input[data-sabor]:checked');
+        const pastelSabores = [...pastelChecks].map(c=>SABORES_PASTEL[c.dataset.sabor]);
+        // vitamina choices
+        const vitChecks = vitaminaGroup.querySelectorAll('input[data-sabor]:checked');
+        const vitSabores = [...vitChecks].map(c=>SABORES_VITAMINA[c.dataset.sabor]);
+        // validate quantities: pastel up to 2, vitamina at least 1 recommended
+        if(pastelSabores.length>2){ alert('Escolha no máximo 2 sabores para o pastel.'); return; }
+        if(vitSabores.length===0){ if(!confirm('Você não escolheu sabor para a vitamina do combo. Deseja continuar sem sabor?')) return; }
+        // Add combo as a single item with combined desc
+        const comboDescParts = [];
+        if(pastelSabores.length) comboDescParts.push('Pastel: '+pastelSabores.map(s=>s.name).join(', '));
+        if(vitSabores.length) comboDescParts.push('Vitamina: '+vitSabores.map(s=>s.name).join(', '));
+        comboDescParts.push('Inclui: Batata Pequena');
+        const comboProduct = {id:7,name: 'Combo Econômico (Pastel P + Vitamina + Batata P)', price:15.00};
+        const key=Date.now().toString()+Math.random().toString(36).slice(2,6);
+        cart[key]={
+          key,
+          name:comboProduct.name,
+          desc: comboDescParts.join(' | '),
+          price:comboProduct.price,
+          qty:1,
+          total:comboProduct.price
+        };
+        closeModal();
+        triggerAddAnimation();
+        renderCart();
+        // restore confirm button handler to default single item handler
+        document.getElementById('confirmSaboresBtn').onclick = defaultConfirmHandler;
+      };
+    }
+
+    function renderSaborGroup(lista, idPrefix='g', title){
+      const wrapper = document.createElement('div');
+      if(title){
+        const t = document.createElement('div'); t.className='group-title'; t.innerText = title; wrapper.appendChild(t);
+      }
+      lista.forEach((s,i)=>{
+        const div=document.createElement('div'); div.className='sabor-item';
+        div.innerHTML=`<label><input type="checkbox" data-sabor="${i}"> ${s.name}</label>`;
+        wrapper.appendChild(div);
+      });
+      return wrapper;
+    }
+
+    function showModal(){
+      document.getElementById('modalSabores').style.display='flex';
+      // default confirm handler for single items
+      document.getElementById('confirmSaboresBtn').onclick = defaultConfirmHandler;
+      document.getElementById('cancelSaboresBtn').onclick = ()=>{ closeModal(); };
+    }
+    function closeModal(){ document.getElementById('modalSabores').style.display='none'; }
+
+    function defaultConfirmHandler(){
+      const checks=document.querySelectorAll('#modalBody input:checked');
+      // Determine which list was used (pastel or vitamina) by checking tempProduct
+      const lista = tempProduct && tempProduct.name.toLowerCase().includes('vitamina') ? SABORES_VITAMINA : SABORES_PASTEL;
+      const sabores=[...checks].map(c=>lista[c.dataset.sabor]);
+      if(sabores.length===0){
+        if(!confirm('Você não escolheu sabores. Deseja continuar?')) return;
+      }
+      addToCart(tempProduct,sabores);
+      closeModal();
+    }
+
+    document.getElementById('modalSabores').addEventListener('click',e=>{
+      if(e.target.classList.contains('modal')) closeModal();
+    });
+
+    document.getElementById('checkoutBtn').addEventListener('click',()=>{
+      if(Object.keys(cart).length===0){alert('Carrinho vazio');return;}
+      let lines=[`${SHOP_NAME} - Pedido Online`,'','Itens:'];
+      let subtotal=0;
+      Object.values(cart).forEach(i=>{
+        lines.push(`- ${i.qty}x ${i.name} ${i.desc? '('+i.desc+')':''} = ${formatMoney(i.total)}`);
+        subtotal+=i.total;
+      });
+
+      let delivery = subtotal > DELIVERY_LIMIT ? 0 : (subtotal > 0 ? DELIVERY_FEE : 0);
+      let total = subtotal + delivery;
+
+      lines.push(`\nSubtotal: ${formatMoney(subtotal)}`);
+      lines.push(`Entrega: ${delivery>0?formatMoney(delivery):"Grátis"}`);
+      lines.push(`Total: ${formatMoney(total)}`);
+
+      const msg=encodeURIComponent(lines.join('\\n'));
+      window.open(`https://wa.me/${SHOP_WHATSAPP}?text=${msg}`,'_blank');
+    });
+
+    // Button animation helpers
+    function attachButtonEffects(){
+      document.querySelectorAll('.btn-action, .btn-primary, .small').forEach(btn=>{
+        btn.addEventListener('click', (ev)=>{
+          // add both animations: bounce then pulse
+          btn.classList.add('btn-animate','bounce');
+          setTimeout(()=>{ btn.classList.remove('bounce'); btn.classList.add('pulse'); }, 250);
+          setTimeout(()=>{ btn.classList.remove('pulse','btn-animate'); }, 1200);
+        });
+      });
+    }
+
+    function triggerAddAnimation(){
+      // Add a little visual effect on the cart box to show addition
+      const cartBox = document.getElementById('cartBox');
+      cartBox.classList.add('btn-animate','pulse');
+      setTimeout(()=> cartBox.classList.remove('pulse','btn-animate'), 900);
+    }
+
+    renderProducts();
+    renderCart();
+  </script>
+</body>
+</html>
